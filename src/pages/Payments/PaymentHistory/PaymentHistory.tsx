@@ -156,16 +156,17 @@ export const PaymentHistory: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-3">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold font-display text-on-surface">
             Accounts
           </h1>
-          <p className="text-xs text-on-surface-variant font-medium mt-1">Money received, money paid out, and what you hold in each account.</p>
+          <p className="max-md:hidden text-xs text-on-surface-variant font-medium mt-1">Money received, money paid out, and what you hold in each account.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" icon={<Printer className="w-4 h-4" />} onClick={printList}>
+        {/* Phones: the two things the owner records come first, full size */}
+        <div className="flex flex-wrap items-center gap-2 max-md:grid max-md:grid-cols-2">
+          <Button variant="secondary" className="max-md:order-3 max-md:col-span-2" icon={<Printer className="w-4 h-4" />} onClick={printList}>
             Print
           </Button>
           <Button variant="secondary" onClick={() => router.push('/payments/expense')}>
@@ -178,7 +179,7 @@ export const PaymentHistory: React.FC = () => {
       </div>
 
       {/* Two simple views */}
-      <div className="inline-flex rounded-2xl bg-surface-container-low p-1" role="tablist" aria-label="Accounts view">
+      <div className="inline-flex max-md:grid max-md:grid-cols-2 rounded-2xl bg-surface-container-low p-1" role="tablist" aria-label="Accounts view">
         {([['overview', 'Overview'], ['transactions', 'All Transactions']] as const).map(([id, label]) => (
           <button
             key={id}
@@ -195,7 +196,7 @@ export const PaymentHistory: React.FC = () => {
 
       {/* Dates: opens on today; the server sends only these days */}
       <section aria-label="Dates" className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-md:gap-1.5">
           {quickRanges.map((range) => (
             <button
               key={range.label}
@@ -354,26 +355,27 @@ function CollectionBreakdown({ from, to, onOpenCategory }: { from: string; to: s
 
 function ReceiptRow({ payment, onOpen }: { payment: Payment; onOpen: () => void }) {
   return (
-    <div className="p-5 sm:px-6 hover:bg-surface-container-low/40 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div onClick={onOpen} className="flex-1 cursor-pointer">
+    <div className="p-5 sm:px-6 max-md:p-3 hover:bg-surface-container-low/40 transition-colors flex md:flex-row items-center justify-between gap-4 max-md:gap-2">
+      <div onClick={onOpen} className="flex-1 min-w-0 cursor-pointer">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs font-bold text-success font-display">{payment.receiptNumber}</span>
           <span className="text-xs text-on-surface-variant">{payment.date} at {payment.time}</span>
           <Chip label={payment.paymentMethod} size="sm" variant="secondary" />
         </div>
         <h3 className="text-base font-bold font-display text-on-surface mt-1">{payment.customerName}</h3>
-        <div className="text-xs text-on-surface-variant font-medium mt-0.5">
+        <div className="max-md:hidden text-xs text-on-surface-variant font-medium mt-0.5">
           {payment.referenceNumber && <span>Ref: {payment.referenceNumber} · </span>}
           <span>Recorded by {payment.recordedBy}</span>
         </div>
       </div>
-      <div className="flex items-center gap-6">
-        <div className="text-right">
+      <div className="flex items-center gap-6 shrink-0">
+        {/* On a phone the whole entry opens the receipt */}
+        <button type="button" onClick={onOpen} className="text-right cursor-pointer" aria-label={`Open receipt ${payment.receiptNumber}`}>
           <span className="text-[10px] text-on-surface-variant uppercase font-bold">Collected</span>
           <div className="text-base font-extrabold font-display text-success tabular-nums">+{rupee(payment.amount)}</div>
-          <span className="text-[10px] text-on-surface-variant">New Bal: {rupee(payment.newOutstanding)}</span>
-        </div>
-        <Button variant="secondary" size="sm" icon={<Printer className="w-3.5 h-3.5" />} onClick={onOpen}>
+          <span className="max-md:hidden text-[10px] text-on-surface-variant">New Bal: {rupee(payment.newOutstanding)}</span>
+        </button>
+        <Button variant="secondary" size="sm" className="max-md:!hidden" icon={<Printer className="w-3.5 h-3.5" />} onClick={onOpen}>
           Receipt
         </Button>
       </div>

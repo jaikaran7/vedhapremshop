@@ -98,11 +98,12 @@ export const AccountsOverview: React.FC<Props> = ({
   const creditShare = sold > 0 ? Math.round((credit / sold) * 100) : 0;
   const chartTitle = periodText.includes(' to ') ? 'Day by day' : 'The last 7 days';
 
+  // Phones read money first, then what the accounts hold, then sales; wider screens keep the order below.
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:flex max-md:flex-col max-md:gap-3 max-md:space-y-0">
       {/* 1. Sales: how much was paid when sold and how much went on credit, and what customers owe in all */}
-      <section aria-label="Sales and credit" className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card variant="lowest" className="lg:col-span-2">
+      <section aria-label="Sales and credit" className="grid grid-cols-1 lg:grid-cols-3 gap-4 max-md:gap-3 max-md:order-3">
+        <Card variant="lowest" className="lg:col-span-2 max-md:!p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-bold font-display text-on-surface flex items-center gap-2"><ReceiptText className="w-5 h-5 text-primary" />Sales · {periodText}</h2>
             <p className="text-xs text-on-surface-variant">{sales ? `${sales.bills} ${sales.bills === 1 ? 'bill' : 'bills'}` : 'Loading…'}</p>
@@ -116,7 +117,7 @@ export const AccountsOverview: React.FC<Props> = ({
             <div>
               <p className="flex items-center gap-2 text-sm font-semibold text-on-surface"><span className="w-2.5 h-2.5 rounded-full bg-success" />Paid when sold</p>
               <p className="text-2xl font-extrabold font-display text-success tabular-nums">{rupee(paidAtSale)}</p>
-              <p className="text-xs text-on-surface-variant">Cash, UPI and bank at the time of the sale</p>
+              <p className="max-md:hidden text-xs text-on-surface-variant">Cash, UPI and bank at the time of the sale</p>
             </div>
             <div>
               <p className="flex items-center gap-2 text-sm font-semibold text-on-surface"><span className="w-2.5 h-2.5 rounded-full bg-tertiary" />On credit</p>
@@ -138,36 +139,36 @@ export const AccountsOverview: React.FC<Props> = ({
       </section>
 
       {/* 2. In, out and what is left, for the chosen dates */}
-      <section aria-label="Money in and out" className="space-y-3">
+      <section aria-label="Money in and out" className="space-y-3 max-md:space-y-2 max-md:order-1">
         <h2 className="text-lg font-bold font-display text-on-surface">{periodText}</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="rounded-2xl bg-success/10 px-5 py-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-md:grid-cols-2 max-md:gap-2">
+          <div className="rounded-2xl bg-success/10 px-5 py-4 max-md:px-3 max-md:py-3">
             <p className="flex items-center gap-2 text-sm font-bold text-success"><ArrowDownLeft className="w-4 h-4" />Received</p>
-            <p className="mt-1 text-3xl font-extrabold font-display text-success tabular-nums">{rupee(received)}</p>
+            <p className="mt-1 text-3xl max-md:text-xl font-extrabold font-display text-success tabular-nums">{rupee(received)}</p>
             <p className="mt-2 text-xs text-on-surface-variant">
               {received_by.length === 0 ? 'Nothing received' : received_by.map((row) => `${row.name} ${rupee(row.value)}`).join(' · ')}
             </p>
           </div>
-          <div className="rounded-2xl bg-danger/10 px-5 py-4">
+          <div className="rounded-2xl bg-danger/10 px-5 py-4 max-md:px-3 max-md:py-3">
             <p className="flex items-center gap-2 text-sm font-bold text-danger"><ArrowUpRight className="w-4 h-4" />Paid out</p>
-            <p className="mt-1 text-3xl font-extrabold font-display text-danger tabular-nums">{rupee(paidOut)}</p>
+            <p className="mt-1 text-3xl max-md:text-xl font-extrabold font-display text-danger tabular-nums">{rupee(paidOut)}</p>
             <p className="mt-2 text-xs text-on-surface-variant">
               {paid_for.length === 0 ? 'Nothing paid out' : paid_for.map((row) => `${row.name} ${rupee(row.value)}`).join(' · ')}
             </p>
           </div>
-          <div className="rounded-2xl bg-surface-container-lowest ambient-shadow px-5 py-4">
+          <div className="rounded-2xl bg-surface-container-lowest ambient-shadow px-5 py-4 max-md:col-span-2 max-md:px-3 max-md:py-3">
             <p className="flex items-center gap-2 text-sm font-bold text-on-surface"><Scale className="w-4 h-4 text-primary" />{net >= 0 ? 'Left' : 'Short by'}</p>
-            <p className={`mt-1 text-3xl font-extrabold font-display tabular-nums ${net >= 0 ? 'text-on-surface' : 'text-danger'}`}>{rupee(net)}</p>
+            <p className={`mt-1 text-3xl max-md:text-xl font-extrabold font-display tabular-nums ${net >= 0 ? 'text-on-surface' : 'text-danger'}`}>{rupee(net)}</p>
             <p className="mt-2 text-xs text-on-surface-variant">Received − Paid out</p>
           </div>
         </div>
       </section>
 
       {/* 3. What each account holds, beside the graph */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className={`grid grid-cols-1 lg:grid-cols-3 gap-4 max-md:order-2 ${showBalances ? '' : 'max-md:hidden'}`}>
       {showBalances && (
         <section aria-label="Money in your accounts">
-          <Card variant="lowest" className="h-full">
+          <Card variant="lowest" className="h-full max-md:!p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-lg font-bold font-display text-on-surface flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" />Money in your accounts</h2>
               <p className="text-xs text-on-surface-variant">{isToday ? 'Now' : `At the end of ${dayMonthYear(lastDate)}`}</p>
@@ -195,7 +196,7 @@ export const AccountsOverview: React.FC<Props> = ({
         </section>
       )}
 
-      <Card variant="lowest" aria-label="Graph" className={showBalances ? 'lg:col-span-2' : 'lg:col-span-3'}>
+      <Card variant="lowest" aria-label="Graph" className={`max-md:hidden ${showBalances ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold font-display text-on-surface">{chartTitle}</h2>
           <p className="text-xs text-on-surface-variant">
@@ -219,7 +220,7 @@ export const AccountsOverview: React.FC<Props> = ({
       </div>
 
       {/* 4. The latest entries */}
-      <Card variant="lowest">
+      <Card variant="lowest" className="max-md:!p-4 max-md:order-4">
         <div className="flex items-center justify-between mb-1">
           <h2 className="text-base font-bold font-display text-on-surface">Latest entries</h2>
           <Button variant="ghost" size="sm" onClick={onSeeTransactions}>See all</Button>
@@ -242,7 +243,7 @@ export const AccountsOverview: React.FC<Props> = ({
       </Card>
 
       {/* 5. Detail for those who want it */}
-      <section className="rounded-2xl bg-surface-container-low">
+      <section className="rounded-2xl bg-surface-container-low max-md:order-5">
         <button type="button" onClick={() => setShowBreakdown((open) => !open)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left" aria-expanded={showBreakdown}>
           <span className="text-sm font-bold font-display text-on-surface">More detail: collections by bill part</span>
           <ChevronDown className={`h-4 w-4 text-on-surface-variant transition-transform ${showBreakdown ? 'rotate-180' : ''}`} />

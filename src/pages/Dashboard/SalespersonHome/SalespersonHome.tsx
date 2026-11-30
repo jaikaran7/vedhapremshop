@@ -64,9 +64,27 @@ export const SalespersonHome: React.FC = () => {
   const searching = partyQuery.trim().length > 0;
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="space-y-6 max-md:space-y-3 max-w-5xl mx-auto">
+      {/* Phones: the one thing to do, and today in two figures */}
+      <div className="md:hidden space-y-3">
+        <Button variant="primary" size="lg" className="w-full !py-4 !text-base" icon={<PlusCircle className="w-6 h-6" />} onClick={() => router.push('/sales/new')}>
+          New sale
+        </Button>
+        <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-surface-container-lowest ambient-shadow p-4">
+          <div>
+            <dt className="text-xs text-on-surface-variant">Today</dt>
+            <dd className="text-lg font-extrabold font-display text-on-surface tabular-nums">{mySalesToday.length} {mySalesToday.length === 1 ? 'bill' : 'bills'}</dd>
+            <dd className="text-xs text-on-surface-variant tabular-nums">{myTotalBagsToday} {myTotalBagsToday === 1 ? 'bag' : 'bags'}</dd>
+          </div>
+          <div className="text-right">
+            <dt className="text-xs text-on-surface-variant">Collected today</dt>
+            <dd className="text-lg font-extrabold font-display text-success tabular-nums">₹{(collectedToday?.collected ?? 0).toLocaleString('en-IN')}</dd>
+          </div>
+        </dl>
+      </div>
+
       {/* Welcome & Fast CTA Banner - Tablet Optimized Touch Surface */}
-      <div className="bg-gradient-to-r from-primary to-primary-container rounded-3xl p-6 sm:p-8 text-white ambient-shadow-elevated flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="max-md:hidden bg-gradient-to-r from-primary to-primary-container rounded-3xl p-6 sm:p-8 text-white ambient-shadow-elevated flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-xs font-semibold backdrop-blur-md mb-3">
             <Scale className="w-3.5 h-3.5" />
@@ -91,7 +109,7 @@ export const SalespersonHome: React.FC = () => {
       </div>
 
       {/* Today's Floor Summary (Tablet touch tiles) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div className="max-md:hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <Card variant="lowest" padding="md" className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
             <Receipt className="w-6 h-6" />
@@ -140,27 +158,33 @@ export const SalespersonHome: React.FC = () => {
       </div>
 
       {/* Quick Customer Selection for Immediate Sale */}
-      <Card variant="lowest">
-        <div className="flex items-center justify-between gap-3 mb-4">
+      <Card variant="lowest" className="max-md:!p-3">
+        <div className="flex items-center justify-between gap-3 mb-4 max-md:mb-2">
           <div>
-            <h3 className="text-base font-bold font-display text-on-surface">Select Customer to Bill</h3>
-            <p className="text-xs text-on-surface-variant font-medium">Open means a bill in the last 90 days. Closed means none, including old balances marked OB.</p>
+            <h3 className="text-base font-bold font-display text-on-surface">
+              <span className="max-md:hidden">Select Customer to Bill</span>
+              <span className="md:hidden">Sell to a customer</span>
+            </h3>
+            <p className="max-md:hidden text-xs text-on-surface-variant font-medium">Open means a bill in the last 90 days. Closed means none, including old balances marked OB.</p>
           </div>
           <Button variant="ghost" size="sm" onClick={() => router.push('/customers')}>
             View All ({customers.length})
           </Button>
         </div>
 
-        <div className="relative mb-4">
+        <div className="relative mb-4 max-md:mb-0">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
           <input
             value={partyQuery}
             onChange={(event) => setPartyQuery(event.target.value)}
             placeholder="Name, code or mobile"
-            className="w-full rounded-2xl bg-surface-container-low pl-9 pr-3 py-2.5 text-sm text-on-surface outline-none"
+            aria-label="Search customer"
+            className="w-full rounded-2xl bg-surface-container-low pl-9 pr-3 py-2.5 max-md:py-3.5 max-md:text-base text-sm text-on-surface outline-none"
           />
         </div>
 
+        {/* Phones show customers once you search, so the list never buries today's bills */}
+        <div className={searching ? 'max-md:mt-3' : 'max-md:hidden'}>
         <PartyGroup
           title="Open"
           count={parties.open.length}
@@ -177,10 +201,11 @@ export const SalespersonHome: React.FC = () => {
         >
           <PartyGrid rows={parties.closed} onPick={(id) => router.push(`/sales/new?customerId=${id}`)} />
         </PartyGroup>
+        </div>
       </Card>
 
       {/* Live Floor Selling Rates (Marks AA, J, K, OK, CV, TC) */}
-      <Card variant="lowest">
+      <Card variant="lowest" className="max-md:hidden">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="text-base font-bold font-display text-on-surface">Active Floor Selling Rates</h3>
@@ -209,17 +234,21 @@ export const SalespersonHome: React.FC = () => {
 
       {/* Today's Sales List */}
       <Card variant="lowest" padding="none" className="overflow-hidden">
-        <div className="p-6 pb-4 flex items-center justify-between bg-surface-container-low/40">
+        <div className="p-6 pb-4 max-md:p-3 flex items-center justify-between gap-2 bg-surface-container-low/40">
           <div>
-            <h3 className="text-base font-bold font-display text-on-surface">Your Weighment Bills Today</h3>
-            <p className="text-xs text-on-surface-variant font-medium">Tap any bill to view digital print copy or request edit</p>
+            <h3 className="text-base font-bold font-display text-on-surface">
+              <span className="max-md:hidden">Your Weighment Bills Today</span>
+              <span className="md:hidden">Today's bills</span>
+            </h3>
+            <p className="max-md:hidden text-xs text-on-surface-variant font-medium">Tap any bill to view digital print copy or request edit</p>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => router.push('/sales/todays')}>
-            View Today's Log <ChevronRight className="w-4 h-4 ml-1" />
+          <Button variant="ghost" size="sm" className="shrink-0 max-md:whitespace-nowrap" onClick={() => router.push('/sales/todays')}>
+            <span className="max-md:hidden">View Today's Log</span><span className="md:hidden">See all</span> <ChevronRight className="max-md:hidden w-4 h-4 ml-1" />
           </Button>
         </div>
 
         <div className="divide-y divide-surface-container-low">
+          {mySalesToday.length === 0 && <p className="md:hidden p-3 text-sm text-on-surface-variant">No bills yet today.</p>}
           {mySalesToday.map(s => (
             <div 
               key={s.id} 

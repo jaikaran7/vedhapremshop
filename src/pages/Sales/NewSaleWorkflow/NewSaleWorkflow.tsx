@@ -230,6 +230,10 @@ export const NewSaleWorkflow: React.FC = () => {
   const [rebillReason, setRebillReason] = useState(queryEditReason);
   const loadedRebill = useRef(false);
   const backdated = saleDate !== TRADING_SESSION_DATE;
+  // Phones keep notes and the bill date folded away. They stay open whenever they hold something the bill depends on.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const mustShowMore = backdated || !!rebillOf || notes.trim() !== '';
+  const showMore = moreOpen || mustShowMore;
   const [saleItems, setSaleItems] = useState<SaleDraftLine[]>(() => [
     emptyLine(queryLotNumber),
   ]);
@@ -780,7 +784,7 @@ export const NewSaleWorkflow: React.FC = () => {
       : `${currentQuote.message} The rate on this bill is an override and does not change the stored consignment rate.`;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="space-y-6 max-md:space-y-3 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <button
@@ -794,14 +798,15 @@ export const NewSaleWorkflow: React.FC = () => {
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-on-surface tracking-tight">
-                {step === 'review' ? 'Confirm Wholesale Sale Bill' : 'Floor Weighment & Sale'}
+              <h1 className="text-2xl sm:text-3xl max-md:text-xl font-extrabold font-display text-on-surface tracking-tight">
+                <span className="max-md:hidden">{step === 'review' ? 'Confirm Wholesale Sale Bill' : 'Floor Weighment & Sale'}</span>
+                <span className="md:hidden">{step === 'review' ? 'Check the bill' : 'New sale'}</span>
               </h1>
               <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary-fixed text-primary-on-fixed">
                 Digital Scale
               </span>
             </div>
-            <p className="text-xs text-on-surface-variant font-medium mt-0.5">
+            <p className="max-md:hidden text-xs text-on-surface-variant font-medium mt-0.5">
               Each bag keeps its own scale weight. The bill is the sum of those weights.
             </p>
           </div>
@@ -813,8 +818,8 @@ export const NewSaleWorkflow: React.FC = () => {
       </div>
 
       {step === 'entry' ? (
-        <div className="space-y-6">
-          <Card variant="lowest" padding="md" className="space-y-4">
+        <div className="space-y-6 max-md:space-y-4">
+          <Card variant="lowest" padding="md" className="space-y-4 max-md:!p-3 max-md:space-y-3">
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] gap-4 items-start">
             <CustomerSearch
               customers={directory}
@@ -836,12 +841,14 @@ export const NewSaleWorkflow: React.FC = () => {
                 setCustomerId('');
               }}
             />
-            <Input
-              label="Notes"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              placeholder="Optional note for this bill"
-            />
+            <div className={showMore ? '' : 'max-md:hidden'}>
+              <Input
+                label="Notes"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="Optional note for this bill"
+              />
+            </div>
             </div>
             {selectedCustomer && isBlocked && (
               <div className="rounded-2xl px-4 py-3 bg-danger-container text-danger text-xs font-bold flex items-center gap-2">
@@ -861,7 +868,17 @@ export const NewSaleWorkflow: React.FC = () => {
                 )}
               </div>
             )}
-            <div className="grid gap-3 sm:grid-cols-2">
+            {!mustShowMore && (
+              <button
+                type="button"
+                onClick={() => setMoreOpen((open) => !open)}
+                aria-expanded={showMore}
+                className="md:hidden min-h-11 w-full text-left text-sm font-semibold text-primary cursor-pointer"
+              >
+                {showMore ? 'Hide notes and bill date' : 'Add a note or change the bill date'}
+              </button>
+            )}
+            <div className={`grid gap-3 sm:grid-cols-2 ${showMore ? '' : 'max-md:hidden'}`}>
               <Input
                 type="date"
                 label="Bill date"
@@ -902,7 +919,7 @@ export const NewSaleWorkflow: React.FC = () => {
             )}
           </Card>
 
-          <section ref={productAnchor} className="space-y-3">
+          <section ref={productAnchor} className="space-y-3 max-md:space-y-2">
             <h2 className="text-sm font-bold font-display text-on-surface">Product</h2>
             <div className="flex gap-3 overflow-x-auto pb-1">
               {activeProducts.map((product) => {
@@ -913,12 +930,12 @@ export const NewSaleWorkflow: React.FC = () => {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => requestProduct(product.id)}
-                    className={`flex-1 min-w-[8.5rem] rounded-2xl px-4 py-4 text-left cursor-pointer transition-colors ${
+                    className={`flex-1 min-w-[8.5rem] max-md:min-w-[6rem] rounded-2xl px-4 py-4 max-md:py-3 max-md:text-center text-left cursor-pointer transition-colors ${
                       selected ? 'bg-primary text-white' : 'bg-surface-container-lowest ambient-shadow text-on-surface'
                     }`}
                   >
                     <span className="block text-base font-bold font-display">{product.name}</span>
-                    <span className={`block text-xs mt-1 ${selected ? 'text-white/80' : 'text-on-surface-variant'}`}>
+                    <span className={`max-md:hidden block text-xs mt-1 ${selected ? 'text-white/80' : 'text-on-surface-variant'}`}>
                       {selected ? 'Selected' : 'Sell this product'}
                     </span>
                   </button>
@@ -929,7 +946,7 @@ export const NewSaleWorkflow: React.FC = () => {
 
           {selectedProduct && (
           <>
-          <section ref={lotsAnchor} className="space-y-3">
+          <section ref={lotsAnchor} className="space-y-3 max-md:space-y-2">
             <h2 className="text-sm font-bold font-display text-on-surface">
               Lots · {selectedProduct.name}
             </h2>
@@ -938,7 +955,7 @@ export const NewSaleWorkflow: React.FC = () => {
                 No {selectedProduct?.name.toLowerCase() || 'product'} lots are in stock.
               </div>
             ) : (
-              <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(11.5rem, 1fr))' }}>
+              <div className="grid gap-3 max-md:gap-2 max-md:!grid-cols-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(11.5rem, 1fr))' }}>
                 {visibleLots.map((lot) => {
                   const selected = sameCode(lot.lotNumber, currentItem.lotNumber);
                   const purchase = purchases.find((entry) => entry.id === lot.purchaseBillId);
@@ -951,7 +968,7 @@ export const NewSaleWorkflow: React.FC = () => {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => requestLot(lot)}
-                      className={`rounded-2xl px-4 py-4 text-left cursor-pointer transition-colors ${
+                      className={`rounded-2xl px-4 py-4 max-md:px-3 max-md:py-2.5 text-left cursor-pointer transition-colors ${
                         selected
                           ? 'bg-primary text-white'
                           : disabled
@@ -963,7 +980,7 @@ export const NewSaleWorkflow: React.FC = () => {
                       <span className={`block text-xs mt-1 ${selected ? 'text-white/80' : 'text-on-surface-variant'}`}>
                         {lot.remainingBags} bags · {lot.remainingWeightKg.toLocaleString('en-IN')} kg
                       </span>
-                      <span className={`block text-xs mt-2 font-semibold ${selected ? 'text-white' : ''}`}>
+                      <span className={`block text-xs mt-2 max-md:mt-1 font-semibold ${selected ? 'text-white' : ''} ${disabled ? '' : 'max-md:hidden'}`}>
                         {awaiting ? 'Awaiting receipt' : lot.remainingBags <= 0 ? 'No stock' : 'In stock'}
                       </span>
                       <span className={`block text-xs mt-1 ${selected ? 'text-white/80' : rate.tone === 'floor' ? 'text-tertiary' : 'text-on-surface-variant'}`}>
@@ -977,12 +994,12 @@ export const NewSaleWorkflow: React.FC = () => {
           </section>
 
           {selectedLot && (
-            <section ref={marksAnchor} className="space-y-3 scroll-mt-24">
+            <section ref={marksAnchor} className="space-y-3 max-md:space-y-2 scroll-mt-24">
               <div>
                 <h2 className="text-sm font-bold font-display text-on-surface">Grades · {saleLotCode(selectedLot.lotNumber)}</h2>
-                <p className="text-xs text-on-surface-variant mt-1">Select every quality on this bill. Each quality keeps its own bags and quantity.</p>
+                <p className="max-md:hidden text-xs text-on-surface-variant mt-1">Select every quality on this bill. Each quality keeps its own bags and quantity.</p>
               </div>
-              <div className="flex gap-3 overflow-x-auto pb-1">
+              <div className="flex gap-3 overflow-x-auto pb-1 max-md:grid max-md:grid-cols-2 max-md:gap-2 max-md:overflow-visible">
                 {selectedLotMarks.map((mark) => {
                   const selected = sameCode(currentItem.markCode, mark.markCode) && sameCode(currentItem.lotNumber, selectedLot.lotNumber);
                   const onBill = saleItems.some((item) => item.bags.length > 0 && sameCode(item.lotNumber, selectedLot.lotNumber) && sameCode(item.markCode, mark.markCode));
@@ -998,7 +1015,7 @@ export const NewSaleWorkflow: React.FC = () => {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => requestMark(mark)}
-                      className={`min-w-[11rem] shrink-0 rounded-2xl px-4 py-3 text-left cursor-pointer ${
+                      className={`min-w-[11rem] max-md:min-w-0 shrink-0 rounded-2xl px-4 py-3 max-md:px-3 max-md:py-2.5 text-left cursor-pointer ${
                         selected
                           ? 'bg-primary text-white'
                           : onBill
@@ -1059,25 +1076,26 @@ export const NewSaleWorkflow: React.FC = () => {
                 + Add Quality Grade
               </Button>
             </div>
-            <div className="text-right">
+            <div className="max-md:hidden text-right">
               <span className="text-[10px] font-bold uppercase text-on-surface-variant block">Revenue</span>
               <span className="text-2xl font-extrabold font-display text-success tracking-tight">₹{formatRupee(grandTotalAmount)}</span>
             </div>
           </div>
 
-          <div ref={weighAnchor} className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
-            <Card variant="lowest" className="lg:col-span-4 min-w-0 space-y-4 flex flex-col justify-between">
+          <div ref={weighAnchor} className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-md:gap-3 min-w-0">
+            <Card variant="lowest" className="lg:col-span-4 min-w-0 space-y-4 flex flex-col justify-between max-md:!p-3 max-md:space-y-0">
               <div className="space-y-4">
-                <div className="flex items-center justify-between pb-3">
+                <div className="max-md:hidden flex items-center justify-between pb-3">
                   <h3 className="text-sm font-bold font-display text-on-surface">Grade & Pricing</h3>
                   {currentItem.markCode && <Chip label={currentItem.markCode} variant="primary" size="sm" />}
                 </div>
-                <div className="rounded-2xl bg-surface-container-low p-4 text-sm">
+                <div className="max-md:hidden rounded-2xl bg-surface-container-low p-4 text-sm">
                   <div className="text-[10px] uppercase font-bold text-on-surface-variant">Selected</div>
                   <div className="font-bold font-display text-on-surface mt-1">
                     {productOfLot(currentItem.lotNumber)?.name || selectedProduct?.name || 'Product'} · {currentItem.lotNumber ? saleLotCode(currentItem.lotNumber) : 'No lot'} · {currentItem.markCode ? saleGradeLabel(currentItem.markCode, currentItem.lotNumber, lots) : 'No quality'}
                   </div>
                 </div>
+                <div className={currentQuote.source === 'FLOOR' && currentItem.ratePerKg === currentQuote.ratePerKg ? 'max-md:[&_p]:hidden' : ''}>
                 <NumberField
                   label="Wholesale Selling Rate"
                   value={currentItem.ratePerKg}
@@ -1086,11 +1104,12 @@ export const NewSaleWorkflow: React.FC = () => {
                   suffixText="/KG"
                   helperText={rateHint}
                 />
+                </div>
                 {currentQuote.source === 'FLOOR' && currentItem.markCode && (
                   <p className="text-xs font-semibold text-tertiary">This is the daily floor rate. It is not a finalized receiving rate.</p>
                 )}
-                <div className="p-3.5 rounded-2xl bg-surface-container-low text-xs">
-                  <span className="text-[10px] text-on-surface-variant uppercase font-bold block mb-1">Available stock</span>
+                <div className="p-3.5 max-md:px-3 max-md:py-2 max-md:flex max-md:items-center max-md:justify-between max-md:gap-2 rounded-2xl bg-surface-container-low text-xs">
+                  <span className="text-[10px] text-on-surface-variant uppercase font-bold block mb-1 max-md:mb-0">Available stock</span>
                   <div className="font-extrabold text-on-surface text-sm">
                     {selectedLotMark
                       ? `${selectedLotMark.remainingBags} bags · ${selectedLotMark.remainingWeightKg.toLocaleString('en-IN')} kg`
@@ -1098,7 +1117,7 @@ export const NewSaleWorkflow: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div className="p-4 rounded-2xl bg-surface-container-low/70 space-y-2 text-xs mt-4">
+              <div className="max-md:hidden p-4 rounded-2xl bg-surface-container-low/70 space-y-2 text-xs mt-4">
                 <div className="flex justify-between">
                   <span className="text-on-surface-variant font-medium">Bags</span>
                   <span className="font-extrabold text-on-surface">{currentCalc.bags}</span>
@@ -1114,14 +1133,17 @@ export const NewSaleWorkflow: React.FC = () => {
               </div>
             </Card>
 
-            <Card variant="lowest" className="lg:col-span-8 min-w-0 flex flex-col justify-between">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4">
+            <Card variant="lowest" className="lg:col-span-8 min-w-0 flex flex-col justify-between max-md:!p-3">
+              <div className="min-w-0 max-md:flex max-md:flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 max-md:pb-2 max-md:mb-0">
                   <div className="flex items-center gap-2 min-w-0">
                     <Scale className="w-5 h-5 text-primary shrink-0" />
                     <div className="min-w-0">
-                      <h3 className="text-base font-bold font-display text-on-surface">Floor Scale Bag Weighment</h3>
-                      <p className="text-[11px] text-on-surface-variant">Each bag is its own weight. Presets only fill the scale reading.</p>
+                      <h3 className="text-base font-bold font-display text-on-surface">
+                        <span className="max-md:hidden">Floor Scale Bag Weighment</span>
+                        <span className="md:hidden">Bag weight{currentItem.markCode ? ` · ${saleGradeLabel(currentItem.markCode, currentItem.lotNumber, lots)}` : ''}</span>
+                      </h3>
+                      <p className="max-md:hidden text-[11px] text-on-surface-variant">Each bag is its own weight. Presets only fill the scale reading.</p>
                     </div>
                   </div>
                   {currentItem.bags.length > 0 && (
@@ -1141,8 +1163,11 @@ export const NewSaleWorkflow: React.FC = () => {
                   )}
                 </div>
 
-                <div className="mb-4">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1.5">Fast weighment presets (kg)</span>
+                <div className="mb-4 max-md:order-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1.5">
+                    <span className="max-md:hidden">Fast weighment presets (kg)</span>
+                    <span className="md:hidden">Tap to add a bag (kg)</span>
+                  </span>
                   <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 min-w-0">
                     {WEIGHT_PRESETS.map((preset) => (
                       <button
@@ -1157,10 +1182,10 @@ export const NewSaleWorkflow: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 mb-6 min-w-0">
-                  <div className="xl:col-span-7 flex flex-col justify-between min-w-0">
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 mb-6 min-w-0 max-md:contents">
+                  <div className="xl:col-span-7 flex flex-col justify-between min-w-0 max-md:order-1 max-md:mb-3">
                     <div className="flex flex-col gap-2 min-w-0">
-                      <div className="flex flex-col gap-2 min-w-0 sm:flex-row sm:items-center">
+                      <div className="flex gap-2 min-w-0 max-sm:items-center sm:flex-row sm:items-center">
                         <div className="flex-1 min-w-0 w-full">
                           <Input
                             className="min-w-0"
@@ -1177,7 +1202,7 @@ export const NewSaleWorkflow: React.FC = () => {
                             suffixText="KG"
                           />
                         </div>
-                        <Button variant="primary" size="md" className="w-full shrink-0 sm:w-auto" onClick={() => addBag(Number(quickWeightInput))} icon={<PlusCircle className="w-4 h-4" />}>
+                        <Button variant="primary" size="md" className="shrink-0" onClick={() => addBag(Number(quickWeightInput))} icon={<PlusCircle className="w-4 h-4" />}>
                           Add bag
                         </Button>
                       </div>
@@ -1211,13 +1236,13 @@ export const NewSaleWorkflow: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="xl:col-span-5 flex flex-col min-w-0">
+                  <div className="xl:col-span-5 flex flex-col min-w-0 max-md:order-3">
                     <span className="text-xs font-bold font-display text-on-surface block mb-2">
                       Recorded bags ({currentItem.bags.length})
                     </span>
                     {currentItem.bags.length === 0 ? (
-                      <div className="flex-1 p-6 text-center rounded-2xl bg-surface-container-low text-on-surface-variant text-xs flex flex-col items-center justify-center">
-                        <Scale className="w-8 h-8 opacity-40 mb-2" />
+                      <div className="flex-1 p-6 max-md:p-3 text-center rounded-2xl bg-surface-container-low text-on-surface-variant text-xs flex flex-col items-center justify-center">
+                        <Scale className="max-md:hidden w-8 h-8 opacity-40 mb-2" />
                         <span>No bags yet. Tap a preset or enter the scale weight.</span>
                       </div>
                     ) : (
@@ -1255,7 +1280,7 @@ export const NewSaleWorkflow: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div className="mt-4 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface-container-low/50 -mx-6 -mb-6 p-4 sm:-mx-8 sm:-mb-8 sm:p-6 rounded-b-2xl">
+              <div className="mt-4 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 max-md:flex-row max-md:items-center bg-surface-container-low/50 -mx-6 -mb-6 max-md:-mx-3 max-md:-mb-3 p-4 sm:-mx-8 sm:-mb-8 sm:p-6 rounded-b-2xl">
                 <div>
                   <span className="text-[10px] uppercase font-bold text-on-surface-variant">This quality</span>
                   <div className="text-xs font-bold text-on-surface">
@@ -1271,9 +1296,18 @@ export const NewSaleWorkflow: React.FC = () => {
           </>
           )}
 
-          <Button variant="primary" size="lg" onClick={openReview} icon={<ArrowRight className="w-5 h-5" />} className="w-full">
+          <Button variant="primary" size="lg" onClick={openReview} icon={<ArrowRight className="w-5 h-5" />} className="max-md:!hidden w-full">
             Review Bill (₹{formatRupee(grandTotalAmount)})
           </Button>
+          <div className="md:hidden sticky bottom-14 z-30 flex items-center justify-between gap-3 rounded-2xl bg-surface-container-lowest ambient-shadow-elevated p-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-on-surface-variant tabular-nums">
+                {grandTotalBags} {grandTotalBags === 1 ? 'bag' : 'bags'} · {Number(grandTotalWeightKg.toFixed(3))} kg
+              </p>
+              <p className="text-xl font-extrabold font-display text-on-surface tabular-nums">₹{formatRupee(grandTotalAmount)}</p>
+            </div>
+            <Button variant="primary" size="lg" onClick={openReview} icon={<ArrowRight className="w-5 h-5" />}>Review</Button>
+          </div>
         </div>
       ) : step === 'review' ? (
         <div className="space-y-6">
@@ -1306,7 +1340,21 @@ export const NewSaleWorkflow: React.FC = () => {
 
             <div className="mt-6 space-y-4">
               <h4 className="text-sm font-bold font-display text-on-surface">What is being sold</h4>
-              <div className="overflow-x-auto">
+              <ul className="md:hidden space-y-2">
+                {billItems.map((item) => (
+                  <li key={item.id} className="rounded-2xl bg-surface-container-low p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-sm font-bold text-on-surface">{item.productName} · {saleGradeLabel(item.markCode, item.lotNumber, lots)}</p>
+                      <p className="text-sm font-extrabold font-display text-on-surface tabular-nums">₹{formatRupee(item.amount)}</p>
+                    </div>
+                    <p className="text-xs text-on-surface-variant mt-1 tabular-nums">
+                      {saleLotCode(item.lotNumber)} · {item.bags} {item.bags === 1 ? 'bag' : 'bags'} · {item.weightKg} kg at ₹{item.ratePerKg.toFixed(2)}
+                    </p>
+                    <p className="text-[11px] text-on-surface-variant mt-1">Bag weights: {item.bagWeights.map((bag) => `${bag.weightKg}`).join(' + ')}</p>
+                  </li>
+                ))}
+              </ul>
+              <div className="max-md:hidden overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-surface-container-low uppercase text-[10px] font-bold text-on-surface-variant">
                     <tr>
