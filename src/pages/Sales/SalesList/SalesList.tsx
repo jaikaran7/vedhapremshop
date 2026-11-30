@@ -9,6 +9,7 @@ import { useLotsQuery } from '@/hooks/queries/use-lots-query';
 import { gradeOnLots, gradesWithBags } from '@/utils/lot-mark';
 import { paymentMethodLabel } from '@/utils/settlement';
 import { printSalesReport } from '@/pages/Sales/SalesList/print-sales';
+import { dayMonthYear } from '@/components/print/thermal';
 import type { SalePaymentType } from '@/types';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -78,7 +79,8 @@ export const SalesList: React.FC = () => {
   // Opens on today's bills only; the owner widens it when needed.
   const [range, setRange] = useState<Range>('today');
   const [customFrom, setCustomFrom] = useState(today);
-  const [customTo, setCustomTo] = useState(today);
+  // "To" is optional, as on Accounts: left empty, the list shows the single day in "From".
+  const [customTo, setCustomTo] = useState('');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [paymentType, setPaymentType] = useState<SalePaymentType | ''>('');
@@ -90,7 +92,7 @@ export const SalesList: React.FC = () => {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const dates = range === 'custom' ? { from: customFrom, to: customTo } : rangeDates(range, today);
+  const dates = range === 'custom' ? { from: customFrom, to: customTo || customFrom } : rangeDates(range, today);
   const filters = useMemo(
     () => ({
       from: dates.from || undefined,
@@ -113,11 +115,25 @@ export const SalesList: React.FC = () => {
   const resetFilters = () => {
     setRange('today');
     setCustomFrom(today);
-    setCustomTo(today);
+    setCustomTo('');
     setSearch('');
     setPaymentType('');
     setProductId('');
   };
+  const changeFrom = (next: string) => {
+    if (!next) return;
+    setCustomFrom(next);
+    if (customTo && customTo < next) setCustomTo(next);
+  };
+  /** Pick dates starts from the days already on screen. */
+  const chooseRange = (next: Range) => {
+    if (next === 'custom' && range !== 'custom') {
+      setCustomFrom(dates.from);
+      setCustomTo(dates.to === dates.from ? '' : dates.to);
+    }
+    setRange(next);
+  };
+  const periodText = dates.from === dates.to ? dayMonthYear(dates.from) : `${dayMonthYear(dates.from)} to ${dayMonthYear(dates.to)}`;
   const printList = async () => {
     setPrinting(true);
     try {
@@ -215,7 +231,7 @@ export const SalesList: React.FC = () => {
             <button
               key={item.id}
               type="button"
-              onClick={() => setRange(item.id)}
+              onClick={() => chooseRange(item.id)}
               className={`min-h-[40px] px-4 rounded-full text-xs font-bold font-display transition-colors cursor-pointer ${
                 range === item.id ? 'bg-primary text-white' : 'bg-surface-container-low text-on-surface hover:bg-surface-container'
               }`}
@@ -223,6 +239,7 @@ export const SalesList: React.FC = () => {
               {item.label}
             </button>
           ))}
+          <span className="text-xs text-on-surface-variant font-medium ml-1">Showing <span className="font-bold text-on-surface">{periodText}</span></span>
           {changed && (
             <button type="button" onClick={resetFilters} className="min-h-[40px] px-3 rounded-full text-xs font-bold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer">
               <X className="w-3.5 h-3.5" /> Back to today
@@ -231,21 +248,14 @@ export const SalesList: React.FC = () => {
         </div>
 
         {range === 'custom' && (
-          <div className="grid grid-cols-2 gap-3 max-w-md">
-            <Input
-              label="From"
-              type="date"
-              value={customFrom}
-              max={customTo || undefined}
-              onChange={(e) => setCustomFrom(e.target.value)}
-            />
-            <Input
-              label="To"
-              type="date"
-              value={customTo}
-              min={customFrom || undefined}
-              onChange={(e) => setCustomTo(e.target.value)}
-            />
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-44">
+              <Input type="date" label="From" aria-label="From date" value={customFrom} max={today} onChange={(e) => changeFrom(e.target.value)} />
+            </div>
+            <div className="w-44">
+              <Input type="date" label="To" aria-label="To date" value={customTo} min={customFrom} onChange={(e) => setCustomTo(e.target.value)} />
+            </div>
+            <p className="pb-3 text-xs text-on-surface-variant">Leave “To” empty to see just the “From” day.</p>
           </div>
         )}
 
