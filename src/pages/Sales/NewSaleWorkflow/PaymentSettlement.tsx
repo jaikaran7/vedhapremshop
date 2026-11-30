@@ -116,8 +116,9 @@ export const PaymentSettlement: React.FC<PaymentSettlementProps> = ({
   };
 
   return (
-    <form id="sale-settlement" onSubmit={handleSubmit} className="space-y-6">
-      <Card variant="lowest" className="space-y-5">
+    <form id="sale-settlement" onSubmit={handleSubmit} className="space-y-6 max-md:contents">
+      {/* The total is already on the bill above; phones need this only to show what an edit has collected */}
+      <Card variant="lowest" className={`space-y-5 max-md:!p-4 ${editing ? '' : 'max-md:hidden'}`}>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Amount to collect</span>
@@ -142,24 +143,24 @@ export const PaymentSettlement: React.FC<PaymentSettlementProps> = ({
       </Card>
 
       {collecting > 0 && (
-        <Card variant="lowest" className="space-y-4">
+        <Card variant="lowest" className="space-y-4 max-md:!p-4 max-md:space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold font-display text-on-surface">Payment</h3>
-              <p className="text-xs text-on-surface-variant font-medium mt-0.5">
+              <p className={`text-xs text-on-surface-variant font-medium mt-0.5 ${customer ? '' : 'max-md:hidden'}`}>
                 {customer
                   ? 'Add what is paid now. Anything left stays on credit; nothing left means paid in full.'
                   : 'Collect the full amount.'}
               </p>
             </div>
-            <Button type="button" variant="secondary" size="md" icon={<PlusCircle className="w-4 h-4" />} onClick={addPayment} disabled={stillToCover <= 0}>
+            <Button type="button" variant="secondary" size="md" className={stillToCover <= 0 ? 'max-md:!hidden' : ''} icon={<PlusCircle className="w-4 h-4" />} onClick={addPayment} disabled={stillToCover <= 0}>
               + Add Payment
             </Button>
           </div>
 
           <div className="space-y-3">
             {rows.map((row, index) => (
-              <div key={row.id} className="p-4 rounded-2xl bg-surface-container-low grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-3 items-end">
+              <div key={row.id} className={`p-4 max-md:p-3 rounded-2xl bg-surface-container-low grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-3 items-end max-md:gap-2 ${rows.length === 1 ? 'max-md:grid-cols-2' : 'max-md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]'}`}>
                 <Select
                   label={`Payment ${index + 1}`}
                   value={row.method}
@@ -184,7 +185,8 @@ export const PaymentSettlement: React.FC<PaymentSettlementProps> = ({
                 <button
                   type="button"
                   onClick={() => setRows((current) => current.filter((item) => item.id !== row.id))}
-                  className="h-11 px-3 rounded-2xl text-danger hover:bg-danger-container/50"
+                  className={`h-11 px-3 rounded-2xl text-danger hover:bg-danger-container/50 ${rows.length === 1 ? 'max-md:hidden' : ''}`}
+                  aria-label={`Remove payment ${index + 1}`}
                   title="Remove payment"
                   disabled={rows.length === 1}
                 >
@@ -197,9 +199,9 @@ export const PaymentSettlement: React.FC<PaymentSettlementProps> = ({
       )}
 
       {collecting > 0 && (
-        <Card variant="lowest" className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-            <div className="p-4 rounded-2xl bg-surface-container-low">
+        <Card variant="lowest" className={`space-y-4 max-md:!p-4 max-md:space-y-3 ${showCreditTerms ? '' : 'max-md:hidden'}`}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm max-md:grid-cols-2 max-md:gap-2">
+            <div className="max-md:hidden p-4 rounded-2xl bg-surface-container-low">
               <span className="text-[10px] uppercase font-bold text-on-surface-variant">Bill Total</span>
               <div className="text-lg font-extrabold font-display text-on-surface mt-1">₹{formatRupee(billTotal)}</div>
             </div>
@@ -249,7 +251,7 @@ export const PaymentSettlement: React.FC<PaymentSettlementProps> = ({
       )}
 
       {customer && !editing && (
-      <Card variant="lowest">
+      <Card variant="lowest" className="max-md:!p-4">
         <h3 className="text-base font-bold font-display text-on-surface mb-3">Outstanding After This Bill</h3>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
           <div className="p-4 rounded-2xl bg-surface-container-low">
@@ -273,18 +275,19 @@ export const PaymentSettlement: React.FC<PaymentSettlementProps> = ({
         </div>
       </Card>
       )}
-      <Card variant="lowest">
+      <Card variant="lowest" className="max-md:!p-3 max-md:sticky max-md:bottom-14 max-md:z-30">
         {(error || paidNow > collecting) && (
-          <p className="text-xs text-danger font-semibold mb-4">
+          <p className="text-xs text-danger font-semibold mb-4 max-md:mb-2" role="alert">
             {error || 'Payment amount cannot exceed the bill total.'}
           </p>
         )}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <Button type="button" variant="secondary" onClick={onBack}>
+          <Button type="button" variant="secondary" className="max-md:!hidden" onClick={onBack}>
             ← Edit Weighment
           </Button>
-          <Button type="submit" variant="primary" size="lg" icon={<CheckCircle2 className="w-5 h-5" />} isLoading={isSubmitting}>
+          <Button type="submit" variant="primary" size="lg" className="max-md:w-full" icon={<CheckCircle2 className="w-5 h-5" />} isLoading={isSubmitting}>
             {editing ? 'Save edit' : 'Complete Sale'}
+            {!editing && <span className="md:hidden"> · ₹{formatRupee(billTotal)}</span>}
           </Button>
         </div>
       </Card>

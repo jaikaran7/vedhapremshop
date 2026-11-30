@@ -813,7 +813,7 @@ export const NewSaleWorkflow: React.FC = () => {
         </div>
 
         {step === 'review' ? (
-          <Button variant="secondary" size="md" onClick={() => setStep('entry')}>Edit Weighment</Button>
+          <Button variant="secondary" size="md" className="max-md:!hidden" onClick={() => setStep('entry')}>Edit Weighment</Button>
         ) : null}
       </div>
 
@@ -1310,11 +1310,12 @@ export const NewSaleWorkflow: React.FC = () => {
           </div>
         </div>
       ) : step === 'review' ? (
-        <div className="space-y-6">
-          <Card variant="lowest" className="border-t-4 border-t-primary">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4">
+        <div className="space-y-6 max-md:flex max-md:flex-col max-md:gap-3 max-md:space-y-0">
+          {/* On a phone this reads like the slip: who, what, charges, one total */}
+          <Card variant="lowest" className="border-t-4 border-t-primary max-md:!p-4 max-md:border-t-0 max-md:flex max-md:flex-col max-md:gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 max-md:pb-0 max-md:order-1">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-primary font-display">Check the bill before saving</span>
+                <span className="max-md:hidden text-xs font-bold uppercase tracking-wider text-primary font-display">Check the bill before saving</span>
                 <h3 className="text-xl font-bold font-display text-on-surface">
                   {counterSale ? 'Counter sale' : selectedCustomer?.name}
                 </h3>
@@ -1330,16 +1331,18 @@ export const NewSaleWorkflow: React.FC = () => {
                   </p>
                 )}
               </div>
-              <div className="text-right">
+              <div className="max-md:hidden text-right">
                 <span className="text-xs text-on-surface-variant font-medium">Bill total</span>
                 <div className="text-2xl font-extrabold font-display text-success">₹{formatRupee(invoiceCharges.finalInvoiceAmount)}</div>
               </div>
             </div>
 
-            <InvoiceChargeSummary charges={invoiceCharges} />
+            <div className="max-md:order-3">
+              <InvoiceChargeSummary charges={invoiceCharges} />
+            </div>
 
-            <div className="mt-6 space-y-4">
-              <h4 className="text-sm font-bold font-display text-on-surface">What is being sold</h4>
+            <div className="mt-6 max-md:mt-0 space-y-4 max-md:space-y-0 max-md:order-2">
+              <h4 className="max-md:sr-only text-sm font-bold font-display text-on-surface">What is being sold</h4>
               <ul className="md:hidden space-y-2">
                 {billItems.map((item) => (
                   <li key={item.id} className="rounded-2xl bg-surface-container-low p-3">
